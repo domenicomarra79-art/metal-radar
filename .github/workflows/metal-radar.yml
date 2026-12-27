@@ -5,6 +5,15 @@ on:
     # Friday 01:00 Europe/Rome (CEST) = Thursday 23:00 UTC
     - cron: '0 23 * * 4'
   workflow_dispatch:
+    inputs:
+      check_login:
+        description: Only check the Spotify credentials, without touching the playlist
+        type: boolean
+        default: false
+      expected_client_id_sha256:
+        description: Optional SHA-256 of the client ID to compare with (login check only)
+        type: string
+        default: ''
 
 permissions:
   contents: write
@@ -26,8 +35,15 @@ jobs:
         with:
           python-version: '3.12'
       - run: pip install -r requirements.txt
+      - name: Check Spotify login
+        if: ${{ inputs.check_login }}
+        env:
+          EXPECTED_CLIENT_ID_SHA256: ${{ inputs.expected_client_id_sha256 }}
+        run: python src/check_login.py
       - run: python src/metal_radar.py
+        if: ${{ !inputs.check_login }}
       - name: Commit history and report
+        if: ${{ !inputs.check_login }}
         run: |
           git config user.name 'metal-radar-bot'
           git config user.email 'actions@users.noreply.github.com'
